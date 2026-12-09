@@ -42,7 +42,10 @@ jobs:
           printf '%s  gradle-8.9-bin.zip\n' "$hash" | sha256sum -c
           unzip -q gradle-8.9-bin.zip
           echo "$RUNNER_TEMP/gradle-8.9/bin" >> "$GITHUB_PATH"
-          sdkmanager "platforms;android-35" "build-tools;34.0.0"
+          sdk="${ANDROID_HOME:?}"
+          if [[ ! -f "$sdk/platforms/android-35/android.jar" || ! -x "$sdk/build-tools/34.0.0/apksigner" ]]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0"
+          fi
       - name: Compile test APK
         run: gradle --no-daemon --console=plain :app:assembleDebug
       - name: Verify signature and record checksum
