@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
         add(layout,"Import private register (JSON)", () -> { if(busy)return; Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.setType("*/*"); i.addCategory(Intent.CATEGORY_OPENABLE); startActivityForResult(i,IMPORT); });
         add(layout,"Unlock with Android biometrics",this::unlock);
         sign = add(layout,"DIS · Sign exact register and export proof",this::signRegister);
+        add(layout,"UIRE · Creator livelihood and crypto evaluation", () -> { if(!busy){lock();startActivity(new Intent(this,UireActivity.class));} });
         add(layout,"Lock portfolio", () -> { if(!busy) lock(); });
         add(layout,"Android biometric settings", () -> { if(busy)return; try { Intent i=new Intent(Settings.ACTION_BIOMETRIC_ENROLL); i.putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,BiometricManager.Authenticators.BIOMETRIC_STRONG); startActivity(i); } catch(Exception e){ startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)); } });
         records = new TextView(this); records.setTextColor(0xffeeeeee); records.setTextSize(15); layout.addView(records);
