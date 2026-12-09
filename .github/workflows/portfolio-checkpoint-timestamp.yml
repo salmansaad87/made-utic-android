@@ -1,0 +1,27 @@
+name: One-time portfolio checkpoint timestamp
+on:
+  push:
+    branches: [uire-uce-pilot-v1]
+    paths: ['.github/workflows/portfolio-checkpoint-timestamp.yml']
+permissions:
+  contents: read
+jobs:
+  timestamp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request and verify RFC 3161 token for existing opaque receipt hash only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          printf '%s' 'MEMCAQEwMTANBglghkgBZQMEAgEFAAQgbl13r9/3re9DOdl3/ZPEgh/hh003vqiNVlJRzqMhCJYCCGPIvfcHzOvhAQH/' | base64 -d > evidence/checkpoint.tsq
+          # Alternative RFC 3161 service; only an opaque digest and nonce are sent.
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 30 -H 'Content-Type: application/timestamp-query' --data-binary @evidence/checkpoint.tsq https://timestamp.digicert.com -o evidence/checkpoint.tsr
+          openssl ts -verify -queryfile evidence/checkpoint.tsq -in evidence/checkpoint.tsr -CAfile /etc/ssl/certs/ca-certificates.crt 2>&1 | tee evidence/verification.txt
+          openssl ts -reply -in evidence/checkpoint.tsr -text | tee evidence/token-details.txt
+          printf '%s\n' 'Validated against runner system CA bundle if verification succeeds; independent policy and revocation review required. Token covers existing preparation-signed head receipt only, not owner identity or original creation.' > evidence/limitations.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-checkpoint-timestamp
+          path: evidence/
+          if-no-files-found: error
