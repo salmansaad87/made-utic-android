@@ -1,0 +1,28 @@
+name: One-time portfolio checkpoint timestamp
+on:
+  push:
+    branches: [uire-uce-pilot-v1]
+    paths: ['.github/workflows/portfolio-checkpoint-timestamp.yml']
+permissions:
+  contents: read
+jobs:
+  timestamp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request and verify RFC 3161 token for existing opaque receipt hash only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          printf '%s' 'MEMCAQEwMTANBglghkgBZQMEAgEFAAQgbl13r9/3re9DOdl3/ZPEgh/hh003vqiNVlJRzqMhCJYCCGPIvfcHzOvhAQH/' | base64 -d > evidence/checkpoint.tsq
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 30 -H 'Content-Type: application/timestamp-query' --data-binary @evidence/checkpoint.tsq https://freetsa.org/tsr -o evidence/checkpoint.tsr
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 30 https://freetsa.org/files/cacert.pem -o evidence/tsa-root.pem
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 30 https://freetsa.org/files/tsa.crt -o evidence/tsa-signer.crt
+          openssl ts -verify -queryfile evidence/checkpoint.tsq -in evidence/checkpoint.tsr -CAfile evidence/tsa-root.pem -untrusted evidence/tsa-signer.crt 2>&1 | tee evidence/verification.txt
+          openssl ts -reply -in evidence/checkpoint.tsr -text | tee evidence/token-details.txt
+          printf '%s\n' 'Trust anchor retrieved from provider HTTPS endpoint; independent trust review required. Token covers existing preparation-signed head receipt only, not owner identity or original creation.' > evidence/limitations.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-checkpoint-timestamp
+          path: evidence/
+          if-no-files-found: error
